@@ -41,4 +41,4 @@ spec:
               path: /health
               port: 8041
             initialDelaySeconds: 15
-            periodSeconds: 20
+            periodSeconds: 20	
