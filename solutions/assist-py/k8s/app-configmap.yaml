@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: arzumanyan-app-config
+data:
+  APP_OWNER: "arzumanyan"
+  APP_PORT: "8041"
+  POSTGRES_USER: "user_41"
+  POSTGRES_DB: "arzumanyan41"
+  POSTGRES_HOST: "arzumanyan-postgres"
+  POSTGRES_PORT: "5432"
+  REDIS_URL: "redis://arzumanyan-redis:6379/0"
+  REDIS_PORT: "6379"
+  CACHE_TTL: "120"

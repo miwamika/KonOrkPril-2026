@@ -7,3 +7,4 @@ venv/
 note.json
 note_network.json
 demo_note.json
+solutions/assist-py/k8s/app-secret.yaml

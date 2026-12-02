@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arzumanyan-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: arzumanyan-app
+  template:
+    metadata:
+      labels:
+        app: arzumanyan-app
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.28
+          command:
+            - sh
+            - -c
+            - until nc -z arzumanyan-postgres 5432; do echo waiting for postgres; sleep 2; done;
+      containers:
+        - name: app
+          image: arzumanyan/app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8041
+          envFrom:
+            - configMapRef:
+                name: arzumanyan-app-config
+            - secretRef:
+                name: arzumanyan-app-secret
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8041
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8041
+            initialDelaySeconds: 15
+            periodSeconds: 20
