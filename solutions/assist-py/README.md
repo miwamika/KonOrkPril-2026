@@ -1,3 +1,5 @@
+[![CI](https://github.com/miwamika/KonOrkPril-2026/actions/workflows/ci.yml/badge.svg?branch=lab-6)](https://github.com/miwamika/KonOrkPril-2026/actions/workflows/ci.yml?query=branch%3Alab-6)
+
 # Personal Assistant — учебный проект для практики Docker
 
 Простое FastAPI-приложение, которое используется как основа для лабораторной работы по Docker.
@@ -5,7 +7,7 @@
 ## Структура проекта
 
 ```
-simple_example/
+solutions/assist-py/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py          # FastAPI + маршруты
@@ -23,7 +25,7 @@ simple_example/
 ### 1. Установить зависимости
 
 ```bash
-cd simple_example
+cd solutions/assist-py
 pip install -r requirements.txt
 ```
 
@@ -53,21 +55,21 @@ set APP_SECRET=ваш_секретный_ключ
 set DATABASE_URL=postgresql://postgres:postgres@localhost:5432/assistant_db
 ```
 
-> Если не задать переменные, приложение запустится со значениями по умолчанию.
+> Перед запуском проверь доступность PostgreSQL: приложение подключается к ней при старте.
 > Для работы заметок необходима запущенная PostgreSQL (см. ниже).
 
 ### 3. Запустить сервер
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn app.main:app --host 0.0.0.0 --port 8041 --reload
 ```
 
 Флаг `--reload` автоматически перезапускает сервер при изменении кода.
 
 ### 4. Открыть в браузере
 
-- Приложение: **http://localhost:8000**
-- Swagger UI: **http://localhost:8000/docs**
+- Приложение: **http://localhost:8041**
+- Swagger UI: **http://localhost:8041/docs**
 
 ## Эндпоинты
 
@@ -88,27 +90,27 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 ```bash
 # Главная
-curl http://localhost:8000/
+curl http://localhost:8041/
 
 # Погода в Москве
-curl http://localhost:8000/weather/Moscow
+curl http://localhost:8041/weather/Moscow
 
 # Проверка секретного ключа
-curl http://localhost:8000/secret/ваш_секретный_ключ
+curl http://localhost:8041/secret/ваш_секретный_ключ
 
 # Создать заметку (сохраняется в PostgreSQL)
-curl -X POST http://localhost:8000/notes \
+curl -X POST http://localhost:8041/notes \
   -H "Content-Type: application/json" \
   -d '{"text": "Моя первая заметка"}'
 
 # Получить заметки текущего владельца
-curl http://localhost:8000/notes
+curl http://localhost:8041/notes
 
 # Получить заметку по ID
-curl http://localhost:8000/notes/1
+curl http://localhost:8041/notes/1
 
 # Удалить заметку
-curl -X DELETE http://localhost:8000/notes/1
+curl -X DELETE http://localhost:8041/notes/1
 ```
 
 ## Переменные окружения
@@ -157,9 +159,12 @@ docker run -d \
 
 ##  Как проверить, что всё работает
 
-1. `curl http://localhost:8000/` — должен вернуть приветствие с вашим именем
-2. `curl http://localhost:8000/me` — должен показать `secret_prefix` (первые 6 символов вашего ключа)
-3. `curl http://localhost:8000/secret/ваш_ключ` — должен вернуть `LAB2_SUCCESS_ВАШЕИМЯ`
-4. `curl http://localhost:8000/weather/London` — должен вернуть температуру, влажность, ветер
+1. `curl http://localhost:8041/` — должен вернуть приветствие с вашим именем
+2. `curl http://localhost:8041/me` — должен показать `secret_prefix` (первые 6 символов вашего ключа)
+3. `curl http://localhost:8041/secret/ваш_ключ` — должен вернуть `LAB2_SUCCESS_ВАШЕИМЯ`
+4. `curl http://localhost:8041/weather/London` — должен вернуть температуру, влажность, ветер
 5. `docker inspect --format='{{.State.Health.Status}}' personal-assistant` — должен вернуть `healthy`
 
+## CI/CD и кластер
+
+Схема двух узлов, подготовка Secret, развёртывание по SHA-тегу, проверка и откат описаны в [корневом README](../../README.md#cicd-и-кластер). Этот режим использует NodePort `30041`; локальный порт приложения — `8041`.
