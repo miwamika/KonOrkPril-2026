@@ -30,10 +30,10 @@ class NoteCreate(BaseModel):
 @app.get("/")
 async def root():
     return {
-        "message": f"Hello, {OWNER}!",
+        "message": f"Hello, {OWNER}! Lab 6 rolling update.",
         "service": "personal-assistant",
         "hostname": socket.gethostname(),
-        "version": "2.0",
+        "version": "2.1",
         "endpoints": ["/me", "/notes", "/weather/{city}", "/secret/{key}", "/cache/stats"],
     }
 
