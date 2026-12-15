@@ -28,7 +28,7 @@ spec:
             - until nc -z arzumanyan-postgres 5432; do echo waiting for postgres; sleep 2; done;
       containers:
         - name: app
-          image: ghcr.io/miwamika/konorkpril-2026:sha-REPLACE_WITH_CI_TAG
+          image: ghcr.io/miwamika/konorkpril-2026:sha-b4f355d
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8041
