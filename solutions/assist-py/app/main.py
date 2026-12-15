@@ -1,7 +1,8 @@
-﻿from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 import os
+import socket
 import httpx
 import json
 import redis
@@ -31,6 +32,7 @@ async def root():
     return {
         "message": f"Hello, {OWNER}!",
         "service": "personal-assistant",
+        "hostname": socket.gethostname(),
         "version": "2.0",
         "endpoints": ["/me", "/notes", "/weather/{city}", "/secret/{key}", "/cache/stats"],
     }
@@ -80,10 +82,11 @@ async def weather(city: str):
                 "https://geocoding-api.open-meteo.com/v1/search",
                 params={"name": city, "count": 1, "language": "en"},
             )
+            geo_resp.raise_for_status()
             geo_data = geo_resp.json()
 
             if not geo_data.get("results"):
-                raise ValueError("City not found")
+                raise HTTPException(status_code=404, detail="City not found")
 
             location = geo_data["results"][0]
             lat = location["latitude"]
@@ -99,6 +102,7 @@ async def weather(city: str):
                     "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code",
                 },
             )
+            weather_resp.raise_for_status()
             weather_data = weather_resp.json()["current"]
             code = weather_data.get("weather_code", -1)
 
@@ -112,21 +116,10 @@ async def weather(city: str):
                 "condition": WEATHER_CODES.get(code, f"Code {code}"),
                 "source": "api",
             }
-    except Exception as e:
-        # FALLBACK: Если внешний API недоступен из-за сети Docker, возвращаем mock-данные,
-        # чтобы продемонстрировать работу кэширования (требование лабораторной).
-        result = {
-            "city": city,
-            "country": "Mocked (Network Timeout)",
-            "coordinates": {"lat": 0.0, "lon": 0.0},
-            "temperature_c": 20.0,
-            "humidity_pct": 50,
-            "wind_km_h": 10,
-            "condition": "Clear (Mocked)",
-            "source": "api",
-        }
+    except (httpx.HTTPError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=502, detail="Weather API unavailable") from exc
 
-    # 3. Save to cache (работает и для реальных, и для mock-данных)
+    # Cache only successful API responses.
     redis_client.setex(cache_key, CACHE_TTL, json.dumps(result))
     return result
 

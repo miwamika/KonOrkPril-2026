@@ -12,6 +12,8 @@ spec:
       labels:
         app: arzumanyan-postgres
     spec:
+      nodeSelector:
+        role: db
       containers:
         - name: postgres
           image: postgres:15-alpine

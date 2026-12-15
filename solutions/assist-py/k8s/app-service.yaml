@@ -9,4 +9,5 @@ spec:
   ports:
     - port: 8041
       targetPort: 8041
+      nodePort: 30041
       protocol: TCP
