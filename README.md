@@ -53,3 +53,10 @@ kubectl rollout status deployment/arzumanyan-app
 ### Проверка
 
 На обоих узлах проверь `/` (включая разные `hostname` при повторных запросах) и `/health`. Два запроса к `/weather/Moscow` в пределах TTL должны дать сначала `api`, затем `cache` при пустом кэше и доступном Open-Meteo. Создай заметку через один узел и прочитай через другой.
+
+## Отчёт по ЛР № 6
+
+- [Итоговый PDF](solutions/reports/lab-6/%D0%9B%D0%A06_%D0%90%D1%80%D0%B7%D1%83%D0%BC%D0%B0%D0%BD%D1%8C%D1%8F%D0%BD_%D0%A1%D0%90_465041.pdf)
+- [Исходники LaTeX и скриншоты](solutions/reports/lab-6/)
+- [CI исходной версии](https://github.com/miwamika/KonOrkPril-2026/actions/runs/49653836121)
+- [CI версии 2.1 для rolling update](https://github.com/miwamika/KonOrkPril-2026/actions/runs/49677105411)

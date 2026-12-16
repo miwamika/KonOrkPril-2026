@@ -1,0 +1,153 @@
+\reportelement{Введение}
+Работа выполнена по методическим указаниям курса~\cite{lab}. Цель работы: развернуть FastAPI, PostgreSQL и Redis в двухузловом кластере K3s, автоматизировать сборку образов, проверить распределение реплик, обновление и откат.
+\begin{table}[H]
+\caption{Персональные параметры}
+\centering
+\begin{tabularx}{\textwidth}{|p{0.42\textwidth}|X|}
+\hline Параметр & Значение\\ \hline
+Номер ИСУ & \StudentISU\\ \hline
+Префикс и \texttt{APP\_OWNER} & \texttt{arzumanyan}\\ \hline
+Порт приложения и NodePort & \texttt{8041}; $30000+41=30041$\\ \hline
+Имя базы PostgreSQL & \texttt{arzumanyan41}\\ \hline
+Ключ приложения & Передан через Kubernetes Secret, значение не публикуется\\ \hline
+Напарник & Работа выполнена индивидуально на двух виртуальных машинах\\ \hline
+\end{tabularx}
+\end{table}
+Код, манифесты и workflow: \url{\RepositoryURL}.
+
+\chapter{Ход выполнения}
+\section{Сеть и двухузловой кластер}
+В Oracle VirtualBox настроены две ВМ Ubuntu Server 24.04.5 LTS (amd64). Сетевые адаптеры подключены в режиме Bridged к Wi-Fi-интерфейсу Windows-хоста.
+\begin{center}
+\begin{tabular}{c}
+Ноутбук Windows / физический Wi-Fi-интерфейс\\
+$\updownarrow$ Bridged \quad сеть \texttt{10.211.1.0/24}\\[0.4em]
+\texttt{10.211.1.3} (master) $\longleftrightarrow$ \texttt{10.211.1.11} (worker)\\
+K3s server и PostgreSQL \qquad K3s agent\\
+\end{tabular}
+\end{center}
+Пинг с worker до master прошёл без потерь. Агент K3s \texttt{v1.37.3+k3s1} подключён к API master на порту 6443. Токен передан через SSH без отображения в терминале. Оба узла перешли в \texttt{Ready}; узлам назначены метки \texttt{role=db} и \texttt{role=app}.
+\reportscreenshot{images/скрин2.png}{Два узла K3s в состоянии Ready с разными IP-адресами}{fig:nodes}
+\reportscreenshot{images/скрин3.png}{Проверка меток узлов role=db и role=app}{fig:labels}
+
+\textbf{Ответ на вопрос 1.4.} Том класса \texttt{local-path} хранит файлы на диске конкретного узла. PVC связывает под с томом, но не копирует содержимое на другой узел. Поэтому PostgreSQL закреплён за master с меткой \texttt{role=db}.
+
+\section{Сборка и публикация в GitHub Actions}
+Ветка \texttt{lab-6} создана из \texttt{lab-5}. Задание \texttt{test} устанавливает зависимости и проверяет синтаксис Python 3.11. Задание \texttt{build-and-push} после успешной проверки собирает образы для amd64 и arm64 и публикует их в GHCR. В манифесте вместо \texttt{latest} указан тег \texttt{sha-b4f355d}. На master образ скачан без входа в GHCR.
+\begin{itemize}
+\item Исходная версия: \href{https://github.com/miwamika/KonOrkPril-2026/actions/runs/49653836121}{успешный запуск CI № 2}, тег \texttt{sha-b4f355d}.
+\item Версия для обновления: \href{https://github.com/miwamika/KonOrkPril-2026/actions/runs/49677105411}{успешный запуск CI № 5}, тег \texttt{sha-c15d8f8}.
+\end{itemize}
+\reportscreenshot{images/скрин1.png}{Успешные задания test и build-and-push для исходного образа}{fig:ci}
+
+\section{Развёртывание и проверка приложения}
+Манифесты применены из \texttt{solutions/assist-py}. В Deployment установлены четыре реплики и \texttt{topologySpreadConstraints} с ограничением \texttt{maxSkew: 1} по имени узла. NodePort направляет запросы с порта 30041 на порт 8041 контейнера. Учебные значения переданы локально через Secret, а \texttt{APP\_OWNER} задан через ConfigMap.
+\begin{code}
+sudo k3s kubectl apply -f k8s/
+sudo k3s kubectl get pods -o wide
+\end{code}
+На каждом узле запущены по две реплики приложения. Запросы к \texttt{/} через оба IP дали разные значения \texttt{hostname}; \texttt{/health} на обоих IP вернул \texttt{healthy}. Запрос погоды через master вернул \texttt{source: api}, повторный через worker --- \texttt{source: cache}. Заметка с номером 1 записана через master и найдена при чтении через worker.
+\reportscreenshot{images/скрин4.png}{Четыре готовые реплики приложения на двух узлах}{fig:pods}
+\reportscreenshot{images/скрин5.png}{NodePort на обоих IP: разные имена подов и успешный healthcheck}{fig:port}
+\reportscreenshot{images/скрин6.png}{Ответы Open-Meteo и Redis, запись и чтение заметки через разные узлы}{fig:data}
+
+\section{Rolling update и откат}
+Для версии 2.1 изменены приветствие и номер версии в \texttt{GET /}. После новой сборки выполнен переход на \texttt{sha-c15d8f8}. Первое ожидание завершилось по таймауту: скачивание заняло около 12 минут. Повторная проверка подтвердила успешный rollout и ответ 2.1. После отката к первой ревизии~\cite{kube} приложение снова ответило версией 2.0, а Deployment использовал \texttt{sha-b4f355d}.
+\begin{code}
+sudo k3s kubectl set image deployment/arzumanyan-app \
+  app=ghcr.io/miwamika/konorkpril-2026:sha-c15d8f8
+sudo k3s kubectl rollout status deployment/arzumanyan-app
+sudo k3s kubectl rollout history deployment/arzumanyan-app
+sudo k3s kubectl rollout undo deployment/arzumanyan-app --to-revision=1
+\end{code}
+\reportscreenshot{images/скрин7.png}{Успешное обновление, ответ версии 2.1 и история ревизий}{fig:update}
+\reportscreenshot{images/скрин8.png}{Откат к версии 2.0 и исходному SHA-тегу}{fig:rollback}
+
+\textbf{Ответ на вопрос 4.3.} Тег \texttt{latest} может указывать на разные сборки в разные моменты. Тег коммита связывает развёртывание с конкретной сборкой, облегчает повторный запуск и откат. Если нужна неизменяемая ссылка на байты образа, указывают digest: даже SHA-тег коммита в реестре можно переназначить, если это разрешено политикой.
+
+\section{Остановка worker и восстановление}
+На worker остановлена служба \texttt{k3s-agent}. При проверке master оставался \texttt{Ready}, а worker перешёл в \texttt{NotReady}. Две реплики приложения и Redis, назначенные на worker, в тот момент ещё числились \texttt{Running}. Это последний известный статус подов, а не доказательство их доступности: контроллер не переселяет их сразу.
+После пуска агента оба узла вернулись в \texttt{Ready}; четыре реплики, PostgreSQL и Redis в финальной проверке были \texttt{Running}. Снимок содержит время UTC, логин и хост, IP узлов, NodePort и тег образа.
+\reportscreenshot{images/скрин9.png}{Остановка агента: worker NotReady, поды ещё числятся Running}{fig:down}
+\reportscreenshot{images/скрин10.png}{Финальная проверка после восстановления worker}{fig:final}
+
+\section{Диагностика}
+Офлайн-установка Ubuntu на worker позволила обойти долгую загрузку пакета ядра с зеркала. Ошибка агента \texttt{invalid token CA hash length} устранена передачей полного токена через SSH. Из-за медленной загрузки исходный образ экспортирован на master и импортирован на worker из архива, без изменения тега или манифеста~\cite{k3s}. Первый запуск CI не проходил из-за ссылки на старый подмодуль без записи в \texttt{.gitmodules}; сломанная ссылка удалена только из \texttt{lab-6}.
+
+\reportelement{Заключение}
+Собран двухузловой кластер K3s, проверены CI, распределение четырёх реплик, доступ через NodePort, общий кэш Redis и база PostgreSQL. Подтверждены обновление 2.0 до 2.1, откат к 2.0 и восстановление worker. Локальный том PostgreSQL закреплён за master: проверка не доказывает отказоустойчивость самой БД или управляющего узла.
+
+\begin{thebibliography}{9}
+\bibitem{lab} Методические указания к лабораторной работе № 6.
+\url{https://github.com/itmo-faculty-applied-informatics/course-cont-orch-app/blob/main/labs/06-k8s-cicd.md}
+\bibitem{k3s} Документация K3s: импорт контейнерных образов.
+\url{https://docs.k3s.io/add-ons/import-images}
+\bibitem{kube} Документация Kubernetes: Deployment.
+\url{https://kubernetes.io/docs/concepts/workloads/controllers/deployment/}
+\end{thebibliography}
+
+\startreportappendices
+\reportappendix{Полный листинг GitHub Actions}
+\begin{code}
+name: ci
+on:
+  push:
+    branches: [main, lab-6]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: solutions/assist-py
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install --no-cache-dir -r requirements.txt
+      - name: Syntax check
+        run: python -m compileall app
+
+  build-and-push:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./solutions/assist-py
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+\end{code}

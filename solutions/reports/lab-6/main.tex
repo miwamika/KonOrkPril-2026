@@ -1,0 +1,72 @@
+% !TeX program = pdflatex
+% Загрузите main.tex, Paper.tex и gost.sty в один проект.
+% Основной документ: main.tex. Компилятор: pdfLaTeX.
+\documentclass[14pt,a4paper,oneside]{extreport}
+\usepackage{gost}
+
+% Заполните свои данные. Текст отчёта редактируется в Paper.tex.
+\newcommand{\LabNumber}{6}
+\newcommand{\LabTitle}{Kubernetes на двух машинах и CI/CD}
+\newcommand{\CourseName}{Контейнеризация и оркестрация приложений}
+\newcommand{\StudentName}{Арзуманьян София Артемовна}
+\newcommand{\StudentShortName}{Арзуманьян С.\,А.}
+\newcommand{\StudentISU}{465041}
+\newcommand{\StudentGroup}{К3320}
+\newcommand{\FacultyName}{Факультет прикладной информатики}
+\newcommand{\DegreeProgramme}{11.03.02 Инфокоммуникационные технологии и системы связи}
+\newcommand{\EducationProgramme}{Программирование в инфокоммуникационных системах}
+\newcommand{\TeacherName}{Аминов Н.\,С.}
+\newcommand{\ReportCity}{Санкт-Петербург}
+\newcommand{\ReportYear}{2026}
+\newcommand{\RepositoryURL}{https://github.com/miwamika/KonOrkPril-2026/tree/lab-6}
+
+\hypersetup{
+  pdftitle={Отчёт по лабораторной работе \LabNumber},
+  pdfauthor={\StudentName},
+  pdfsubject={\CourseName}
+}
+
+\begin{document}
+\begin{titlepage}
+    \centering\small
+    Министерство науки и высшего образования Российской Федерации \\
+    ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ АВТОНОМНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ ВЫСШЕГО ОБРАЗОВАНИЯ \par
+    \vspace{0.5cm}
+    \textbf{НАЦИОНАЛЬНЫЙ ИССЛЕДОВАТЕЛЬСКИЙ УНИВЕРСИТЕТ ИТМО} \par
+    \vspace{0.2cm}
+    \textbf{ITMO University} \par
+    \vfill
+    \textbf{\Large ЛАБОРАТОРНАЯ РАБОТА №6} \par
+    \vspace{0.5cm}
+    По дисциплине: Контейнеризация и оркестрация приложений \par
+    \vspace{0.5cm}
+    Тема работы: Kubernetes на двух машинах и CI/CD: автоматическая сборка образа и выкатка в кластер \par
+    \vfill
+    \begin{flushleft}
+        \begin{tabular}{ll}
+            Обучающаяся: & Арзуманьян София Артемовна \\
+            Номер ИСУ: & 465041 \\
+            Факультет: & ПИН \\
+            Группа: & К3320 \\
+            Направление подготовки: & 11.03.02 Инфокоммуникационные технологии и \\ 
+            & системы связи \\
+            Образовательная программа: & Программирование в инфокоммуникационных \\
+            & системах \\
+        \end{tabular}
+    \end{flushleft}
+    \vfill
+    \begin{flushright}
+        \begin{tabular}{ll}
+            Обучающаяся: & \underline{\hspace{3cm}} / Арзуманьян С. А. / \\
+            & \textit{\footnotesize (дата)} \hspace{1.5cm} \textit{\footnotesize (подпись)} \\
+            Руководитель: & \underline{\hspace{3cm}} / Аминов Н. С. / \\
+            & \textit{\footnotesize (дата)} \hspace{1.5cm} \textit{\footnotesize (подпись)} \\
+        \end{tabular}
+    \end{flushright}
+    \vfill
+    Санкт-Петербург 2026
+\end{titlepage}
+\setcounter{page}{2}
+\tableofcontents
+\input{Paper}
+\end{document}
